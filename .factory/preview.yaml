@@ -50,3 +50,7 @@ stacks:
       setup:
         - python manage.py shell -c "from saleor.account.models import User; u, _ = User.objects.get_or_create(email='capture@example.com'); u.is_staff = True; u.is_superuser = True; u.is_active = True; u.set_password('${capture.password}'); u.save()"
       data: python manage.py shell -c "import json, graphene; from saleor.channel.models import Channel; from saleor.order.models import Order; from saleor.checkout.models import Checkout, CheckoutLine; from saleor.product.models import ProductVariant; ch = Channel.objects.get(slug='default-channel'); o = Order.objects.filter(channel=ch).order_by('number').first(); c = Checkout.objects.filter(email='capture-checkout@example.com', channel=ch).first() or Checkout.objects.create(email='capture-checkout@example.com', channel=ch, currency=ch.currency_code); v = ProductVariant.objects.filter(channel_listings__channel=ch, channel_listings__price_amount__isnull=False).first(); c.lines.exists() or CheckoutLine.objects.create(checkout=c, variant=v, quantity=1, currency=ch.currency_code); print(json.dumps(dict(order=graphene.Node.to_global_id('Order', o.pk), checkout=graphene.Node.to_global_id('Checkout', c.pk))))"
+      # A page whose data is not in its path opens with it: the storefront's cart is a cookie the capture never has, so /checkout opens the prepared
+      # checkout (the data command's {checkout}). The agent asks for the page as the plan names it.
+      pages:
+        - { service: storefront, path: /checkout, open: "/checkout?checkout={checkout}" }
